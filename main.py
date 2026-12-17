@@ -5,16 +5,22 @@ import os, shutil, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "entry.png")
 OUT = "/output/entry.png"
+WANT_W = WANT_H = 1024
+MAX_BYTES = 1_048_576  # 1 MiB gate
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
 
 def check_png(path):
-    data = open(path, "rb").read()
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        sys.exit("entry.png is not a PNG")
+    """Return the byte count, or exit with a reason a human can act on."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if len(data) < 24 or data[:8] != PNG_SIGNATURE:
+        sys.exit("entry.png is not a PNG (bad or truncated signature)")
     w, h = struct.unpack(">II", data[16:24])   # IHDR width/height
-    if (w, h) != (1024, 1024):
-        sys.exit(f"entry.png is {w}x{h}, want 1024x1024")
-    if len(data) > 1_048_576:
-        sys.exit("entry.png over the 1 MiB gate")
+    if (w, h) != (WANT_W, WANT_H):
+        sys.exit(f"entry.png is {w}x{h}, want {WANT_W}x{WANT_H}")
+    if len(data) > MAX_BYTES:
+        sys.exit(f"entry.png is {len(data)} bytes, over the 1 MiB gate")
     return len(data)
 
 def main():
